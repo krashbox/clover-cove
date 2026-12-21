@@ -1,0 +1,9 @@
+node_modules/
+.sites-runtime/
+*.blend*
+__pycache__/
+
+.openai/
+.env
+.env.*
+.DS_Store
