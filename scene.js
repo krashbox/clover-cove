@@ -3,9 +3,10 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {batch,group,shade,pickup,ball,breakfast} from './island'
 import {furniture,room,book,award} from './room'
 const PI=Math.PI, sin=Math.sin, cos=Math.cos, v=new T.Vector3(),clamp=T.MathUtils.clamp, smooth=T.MathUtils.damp
-const directions=['sarah','porter','capy','rob','bunny','mom','taryn','sammy','bumi']
+const directions=['sarah','porter','capy','rob','bunny','mom','taryn','sammy','bumi','donnie']
 import {neighbors as layout,regions,extraSupplies,waypoints,caches,path,ground,passable} from './atlas'
 import {buildWorld,posts} from './world'
+import {concert,soundcheck} from './concert'
 const fx=layout.sammy[0]-5.97,fz=layout.sammy[1]-2.19,fy=regions.peak.h
 export const supplies=[
  ['orange',-4.17,-.2],['flower',3.58,.72],['wood',-2.28,4.53],['leaf',4.66,3.69],['shell',2.85,5.63],
@@ -14,7 +15,7 @@ export const supplies=[
  ['wood',14.56,1.27],['shell',12.65,4.49],['flower',-8.16,2.36],['orange',14.47,-1.02],['leaf',8.94,3.12]]
 supplies.push(...extraSupplies)
 export const items=['pillow','lamp','books','flowers','bear','chair']
-export const names={sarah:'Sarah',porter:'Porter',capy:'Clementine',bunny:'Mabel',rob:'Rob',mom:'Lisa',taryn:'Taryn',sammy:'Mochi',bumi:'Bumi'}
+export const names={sarah:'Sarah',porter:'Porter',capy:'Clementine',bunny:'Mabel',rob:'Rob',mom:'Lisa',taryn:'Taryn',sammy:'Mochi',bumi:'Bumi',donnie:'Donnie'}
 const lights=(s,shadow=false)=>{
  const a=new T.HemisphereLight(0xfff9f2,0xffdfd3,1.78),key=new T.DirectionalLight(0xfff1d6,1.94),rim=new T.DirectionalLight(0xfff9e3,1.02)
  key.position.set(-8,15,8);rim.position.set(4,6,-10)
@@ -58,6 +59,7 @@ export class Scene{
    for(let limb of ['head','armL','armR','legL','legR','tail'])limbs[limb]=obj.getObjectByName(limb)
    this.cast[id]={id,i,p,q,shadow,obj,...limbs,angle,x,z,walk:0,jump:0,flop:0}
   }
+  this.band=soundcheck(this.cove,m.donnie)
   this.player=this.cast.sarah;this.pos=this.player.p.position;this.cat=this.cast.porter
   this.held=batch(book(true));this.held.scale.setScalar(.77);this.held.position.set(0,.742,.535);this.held.rotation.x=-.81;this.player.q.add(this.held)
   this.props={breakfast:breakfast(),book:batch(book()),orange:pickup('orange')}
@@ -144,6 +146,7 @@ export class Scene{
   if(!this.s.home){
    for(let n of this.nodes)if(!this.s.picked[n.i])a.push([n.id,n.x,n.p.position.y+.39,n.z,.93])
    for(const p of [...waypoints,...posts,...caches])if(!this.s.secrets.includes(p.id))a.push([p.id,p.x,p.y,p.z,p.size])
+   a.push(['kit',4.34,.66,-2.57,2.26])
    a.push(['gulf',regions.beach.x+1.62,2.23,regions.beach.z+27.34,1.69])
    a.push(['door',-.92,1.14,-3.21,2.85],['mail',2.06,.97,-2.24,1.65],['library',11.87,1.55,-3.54,3.4],['stall',-12.18,1.35,-3.5,3.5])
   }else{
@@ -383,6 +386,16 @@ export class Scene{
    let left=dt
    while(left>0&&this.mode==='play'){let sub=Math.min(.05,left);this.locomotion(t,sub);left-=sub}
   }
+  if(this.mode==='gig'){
+   this.perform??=concert(this.models)
+   this.update(this)
+   if(this.mode==='gig'){
+    this.perform(this,this.shot,this.time-this.cut,CoveSound.elapsed()??0)
+    requestAnimationFrame(this.frame)
+    return
+   }
+  }
+  this.band.visible=Math.abs(this.pos.x-4.3)<22&&Math.abs(this.pos.z+2)<15
   if(this.mode==='fetch')this.fetchStep(dt)
   this.held.visible=this.mode==='read'
   this.nodes.forEach(n=>n.p.visible=this.mode!=='read'&&this.mode!=='dialog'&&this.mode!=='fetch'&&!this.s.picked[n.i])

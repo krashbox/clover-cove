@@ -161,3 +161,17 @@ body[data-mode=vista] #hud{visibility:hidden;opacity:0}
 .postcard p{font:500 clamp(.99rem,2.35vmin,1.55rem) Round,Nunito,sans-serif;margin-top:4px}
 .postcard button{border:3px solid #fff7e6;box-shadow:0 3px #89432070}
 @media(max-width:480px){.mapTag #where{white-space:normal;line-height:1.04}.mapTag{min-height:42px}}
+body[data-mode=gig] #hud,body[data-mode=gig] #toast{visibility:hidden;opacity:0}
+.gig{display:flex;position:absolute;inset:0;flex-direction:column;justify-content:space-between;padding:var(--top) var(--out) var(--bottom)}
+.gigBar{display:flex;gap:12px;justify-content:space-between;align-items:center}
+.gigBar .speaker{padding:4px 13px 4px 8px;font-size:.95rem}
+.gigBar .pale{background:#fff8e6f5;box-shadow:var(--soft);border:3px solid white;min-width:83px}
+.gigLine{display:grid;place-items:end center}
+.gigLine .say{width:min(100%,560px);margin-bottom:0}
+.gigLine .say h2{transform:rotate(-2deg)}
+.gigLine .say p{min-height:2.7em;text-wrap:pretty}
+.gigTrack{background:#fff8e6f7;box-shadow:var(--soft);border:3px solid white;min-width:150px;text-align:center;padding:8px 24px 11px;border-radius:22px;font-size:1.1rem}
+.gigMeter{margin-top:4px;background:#efd8b6;border-radius:5px;height:6px;overflow:hidden}
+.gigMeter i{display:block;height:100%;width:100%;background:var(--green);transform-origin:left;transform:scaleX(0)}
+@media(max-height:630px){.gigLine .say{padding:18px 15px 12px;gap:7px}.gigLine .say p{font-size:.99rem}.gigLine .say h2{font-size:1.03rem}}
+@media(max-height:560px) and (orientation:landscape){.gigLine{justify-items:end}.gigLine .say{width:44vw;margin:0}.gigLine .say p{line-height:1.23;min-height:2.4em}}

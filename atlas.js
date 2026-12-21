@@ -90,7 +90,7 @@ const coves={
 export const caches=zones.flatMap(r=>coves[r.id].map(([x,z],i)=>({id:'hide:'+r.id+':'+i,area:r.id,slot:i,x:x+r.x,z:z+r.z,y:r.h+.32,size:1.1})))
 export const neighbors={
  sarah:[0,1.66,.07],porter:[1.73,1.5,-.25],capy:[-2.34,.54,.3],rob:[-10.53,-.29,.28],
- bunny:[19.8,-25.12,-.33],mom:[-19.88,26.4,.2],taryn:[-12.79,.85,.33],
+ donnie:[5.49,-1.08,-.24],bunny:[19.8,-25.12,-.33],mom:[-19.88,26.4,.2],taryn:[-12.79,.85,.33],
  sammy:[-15.18,-24.94,-.38],bumi:[-37.27,1.1,.28]
 }
 export const extraSupplies=zones.flatMap((r,j)=>[[-13,1.95],[-6.08,-1.12],[4.3,3.25],[7.02,.77],[12.2,1.53]].map(([x,z],i)=>[['wood','leaf','flower','shell','orange'][(i+j)%5],x+r.x,z+r.z]))

@@ -6,6 +6,8 @@ A mobile-first 3D exploration game made for Sarah. Walk between seven areas, vis
 
 Open the island map, choose **Beach**, then **Walk to Island Pier** to follow the white sand to the dolphin lookout. You can also walk south from the lighthouse and tap **Watch dolphins** at the end of the pier.
 
+Donnie arrives in a sunset cutscene on the first visit after the update. Use the sound button to hear his performance. After watching or skipping it, use **Map → Friends → Donnie** to visit him beside the cottage for another solo, a dad joke or a replay. The introduction uses a separate 3D scene and keeps the current quest and save intact.
+
 ## Play locally
 
 The complete playable build and its assets are in `dist/`. From the repository root, serve that directory over HTTP with Python 3.
@@ -25,7 +27,7 @@ The current build uses Node.js 24 and npm.
 ```sh
 npm ci
 npm run build
-node --test island.test.mjs
+node --test island.test.mjs donnie.test.mjs
 ```
 
 The build bundles the root `game.js` and its imports into `dist/game.js`. Keep the existing HTML, CSS, icon and sound scripts, font files, licenses and 3D assets in `dist/` when rebuilding.
@@ -34,6 +36,7 @@ The build bundles the root `game.js` and its imports into `dist/game.js`. Keep t
 
 - `game.js` handles quests, inventory, menus, dialogue, the reading log and saves.
 - `scene.js` manages the camera, input, animation and character interactions.
+- `arrival.js`, `concert.js`, `soundcheck-sky.js` and `roadies.js` stage the sunset cutscene. `drummer.js` animates the sticks against the strike positions in `kit.js`. The beats in `beats.js` drive both motion and synthesized audio in `dist/sound.js`.
 - `atlas.js`, `world.js` and `cartography.js` define walkable terrain, paths, bridges and the illustrated map.
 - `island.js`, `zones/` and `room.js` build the village, six surrounding areas and cottage interior.
 - `coast.js`, `dunes.js` and `beachgear.js` build the shoreline, surf and beach furniture. `pier.js`, `horizon.js` and `dolphins.js` handle the fishing pier and its seaward view.

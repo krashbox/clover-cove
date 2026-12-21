@@ -169,7 +169,7 @@ export function buildCove(world,house){
  for(let x of [-13,-6,-3,0,3,5.5,12.6])plant(x,-7.56,1+rand()*.2,x===3?1:2)
  ;[[14.3,-5.33,1.03,0],[-14.62,-4.9,1.32,1]].forEach(args=>plant(...args))
  fence(garden,-6.95,-3.08,-3.66);fence(garden,1.46,6.99,-3.72);fence(garden,11.79,14.94,-2.88);fence(garden,-14.85,-12.82,-3.02)
- const bushes=[[-4.53,-2.89,.94],[3.32,-2.94,1.1],[5.68,-3.16,.92],[-14.51,-2.71,.63],[14.23,-2.48,.7],[15,2.6],[-13.53,2.68],[11,4.4,.83],[-10.49,4.2,.75]]
+ const bushes=[[-4.53,-2.89,.94],[2.47,-3.53,.74],[7.03,-3.57,.83],[-14.51,-2.71,.63],[14.23,-2.48,.7],[15,2.6],[-13.53,2.68],[11,4.4,.83],[-10.49,4.2,.75]]
  for(let [x,z,k=1] of bushes){bush(garden,x,z,k);shadows.push([x,z,k*2.8,k*1.69,.23])}
  stall(garden,-12.18,-4.11);littleLibrary(garden,11.87,-3.86);mailbox(garden,2.06,-2.24)
  house.position.set(-1.17,0,-5.55);house.rotation.y=.145;world.add(house)

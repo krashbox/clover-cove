@@ -1,3 +1,4 @@
+import {arrival,encore,joke,jokes,due,curtain} from './arrival'
 import {chart} from './cartography'
 import {regions,zones,district,overland,waypoints,caches} from './atlas'
 import {posts} from './world'
@@ -6,12 +7,12 @@ import {Scene,names,items,supplies} from './scene'
 import {stories,favorites} from './stories'
 const $=s=>document.querySelector(s), layer=$('#layer'),hud=$('#hud'),canvas=$('#game'),g=new Scene()
 const sound=key=>CoveSound.play(key),icon=window.art
-const colors={porter:'#ffc579',sarah:'#ffb9c2',rob:'#8ed4c3',mom:'#c8df92',sammy:'#8cdbd5',bumi:'#ffbd72',taryn:'#d1bdf6',capy:'#ffca75',bunny:'#f7bccf'}
+const colors={donnie:'#8fdbcf',porter:'#ffc579',sarah:'#ffb9c2',rob:'#8ed4c3',mom:'#c8df92',sammy:'#8cdbd5',bumi:'#ffbd72',taryn:'#d1bdf6',capy:'#ffca75',bunny:'#f7bccf'}
 const material={flower:'Wildflowers',orange:'Mandarin',wood:'Twigs',leaf:'Soft leaves',shell:'Pink shell'}, labels={chair:'Reading chair',pillow:'Porter’s pillow',lamp:'Mushroom lamp',books:'Bookcase',flowers:'Daisy table',bear:'Capy plush'}
 const recipes={pillow:{flower:1,leaf:1},lamp:{wood:1,shell:2},books:{wood:3,leaf:1},flowers:{flower:3,wood:1},bear:{orange:2,leaf:2,shell:1}}
 const day=()=>{let d=new Date();return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')}
 const key='clover-cove-v1'
-const defaults=()=>({stage:0,home:false,places:{},secrets:[],seen:['village'],lastArea:'village',stars:0,day:day(),daily:0,bag:{flower:0,wood:0,shell:0,leaf:0,orange:0},picked:{},room:{chair:[-.67,-.86,.07]},made:['chair'],owned:[],found:[],read:[],sound:false,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,log:[],base:69,letter:false,met:[],last:0})
+const defaults=()=>({stage:0,home:false,donnieArrival:false,dadJokes:0,places:{},secrets:[],seen:['village'],lastArea:'village',stars:0,day:day(),daily:0,bag:{flower:0,wood:0,shell:0,leaf:0,orange:0},picked:{},room:{chair:[-.67,-.86,.07]},made:['chair'],owned:[],found:[],read:[],sound:false,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,log:[],base:69,letter:false,met:[],last:0})
 let stored=true,s=defaults()
 try{Object.assign(s,JSON.parse(localStorage.getItem(key)||'{}'))}catch{stored=false}
 function save(){
@@ -96,6 +97,11 @@ let ambience
 function update(view){
  const room=s.home?'home':['springs','beach'].includes(s.lastArea)?s.lastArea:'cove'
  if(room!==ambience){CoveSound.room(room);ambience=room}
+ if(view.mode==='gig'&&g.shot.kind==='solo'){
+  const fraction=CoveSound.elapsed()/g.shot.score.duration
+  if(fraction>=1)advanceGig()
+  else $('.gigMeter i').style.transform='scaleX('+fraction+')'
+ }
  if(view.mode==='play'){
   updateArea()
   for(let {el,x,y,z,label,i,dist,area} of markers){
@@ -121,6 +127,7 @@ function update(view){
 }
 function resetStick(){let nub=$('#nub');if(nub)nub.style.transform='';touch=null}
 function dismiss(){
+ if(g.mode==='gig')return endGig(false)
  if(g.mode==='fetch')g.endFetch()
  if(g.mode==='read')endRead()
  if(g.mode==='decor')g.build()
@@ -182,6 +189,7 @@ function watchGulf(){
 }
 function visit(id){
  if(g.mode!=='play')return
+ if(id==='kit')return visit('donnie')
  if(id==='pier'||id==='gulf')return walkPier()
  if(id.startsWith('sign:'))return travel(id.split(':')[2])
  if(id.startsWith('look:')||id.startsWith('hide:'))return g.approach(id,()=>explore(id))
@@ -196,6 +204,52 @@ function visit(id){
  }
  g.approach(id,cb)
 }
+// The flag is written on completion or an explicit skip, never on first paint.
+let performanceScript=null,cutIndex=0
+function dadMenu(){
+ panel('Donnie · Dad','heart',
+  '<div class="strip">'+art('donnie')+'<span><b>Hey, Sarah!</b><small>Snowy and Ranger are here. They’ve already knocked two cymbals off the stand.</small></span></div>'+
+  btn('gig-encore','Play a rock solo')+btn('gig-joke','Tell me a dad joke','pale')+
+  btn('gig-replay','Replay Dad’s arrival','pale'))
+}
+const gigSoundLabel=()=>icon(s.sound?'sound':'muted')+(s.sound?'Sound on':'Sound off')
+function beginGig(script){
+ if(g.mode!=='play')dismiss()
+ performanceScript=script;cutIndex=-1
+ toggleMode('gig');CoveSound.solo(true)
+ layer.innerHTML='<section class="gig" role="dialog" aria-label="Donnie’s beach gig"><div class="gigBar">'+
+ btn('gig-sound',gigSoundLabel(),'pale speaker','id="gigSound" aria-label="'+(s.sound?'Mute':'Enable sound')+'"')+
+ btn('gig-skip','Skip','pale')+'</div><div class="gigLine" aria-live="polite"></div></section>'
+ advanceGig()
+}
+function advanceGig(){
+ if(!performanceScript||g.mode!=='gig')return
+ const shot=performanceScript[++cutIndex]
+ if(!shot)return endGig(true)
+ g.cut=g.time;g.shot=shot
+ if(shot.score)CoveSound.perform(shot.score)
+ else if(cutIndex)sound('talk')
+ const speaker=shot.who==='donnie'?'Donnie · Dad':'Sarah'
+ const text=shot.kind==='solo'?
+  '<div class="gigTrack" aria-label="Rock solo"><b>For Sarah</b><div class="gigMeter"><i></i></div></div>':
+  '<div class="say" data-act="gig-next"><h2 style="background:'+colors[shot.who]+'">'+speaker+'</h2><p>'+shot.text+'</p><div class="row">'+
+  btn('gig-next',shot.next||'Next')+'</div></div>'
+ const line=$('.gigLine');line.innerHTML=text
+ if(!s.reduce&&cutIndex&&!!shot.score!==!!performanceScript[cutIndex-1].score)canvas.animate([{opacity:.66},{opacity:1}],{duration:184})
+}
+function endGig(watched,otherTab=false){
+ if(!performanceScript)return
+ const first=due(s)
+ performanceScript=null;g.shot=null
+ CoveSound.solo(false);layer.innerHTML='';toggleMode('play')
+ if(!otherTab){curtain(s,watched);save()}
+ g.r.shadowMap.needsUpdate=true
+ g.setCamera(10);drawHUD()
+ if(otherTab)return
+ if(!stored)toast('Playing without local storage.')
+ else if(first&&watched)toast('Visit Dad in Map → Friends.','heart')
+}
+
 function say(id,lines,done=()=>{}){
  g.focus=id;g.exchange=null;g.cast[id].jump=.65;g.player.walk=0;toggleMode('dialog');dialogue={id,lines,done,i:0};line()
 }
@@ -222,6 +276,7 @@ const casual={
 function talk(id){
  const d=(...a)=>say(id,...a)
  if(!s.met.includes(id)){s.met.push(id);save()}
+ if(id==='donnie')return dadMenu()
  if(id==='sammy')return d([[0,'I brought you a ball. It’s a little snowy. And I might need you to throw it.','Play fetch']],fetchGame)
  if(id==='bumi'){
   if(!s.bag.orange)return d([[0,'Can you bring me a mandarin? I’ve been practicing a trick.'],['sarah','You’re not going to put it on your head, are you?'],[0,'No. That’s Clementine’s trick.','Find a mandarin']],()=>find('orange'))
@@ -386,7 +441,7 @@ function updateArea(){
  save()
 }
 function friends(){
- let text={rob:'At the fruit cart',porter:'Keeping an eye on Sarah',taryn:'In the orchard',mom:'Mom · Fort Walton Beach',sammy:'Samoyed · Snowdrop Peak',bumi:'Orangutan · Fernwood Forest',bunny:'Reading Garden',capy:'Under the mandarin tree'}
+ let text={donnie:'Dad · By the cottage drums',rob:'At the fruit cart',porter:'Keeping an eye on Sarah',taryn:'In the orchard',mom:'Mom · Fort Walton Beach',sammy:'Samoyed · Snowdrop Peak',bumi:'Orangutan · Fernwood Forest',bunny:'Reading Garden',capy:'Under the mandarin tree'}
  panel('Island friends','map',journeyTabs('friends')+'<p class="sub section">Choose a neighbor to walk over and say hi.</p>'+
  Object.keys(text).map(id=>strip('go-'+id,art(id),names[id],text[id],s.met.includes(id)?icon('heart'):'')).join('')+
  strip('go-mail',icon('home'),'Your mailbox',s.stage===10?'One new letter':'Outside the cottage')+btn('shop','Visit the book cart','pale'))
@@ -542,8 +597,25 @@ function readPage(){
 let touch=null
 function act(action){
  const [a,...more]=action.split('-'),id=more.join('-')
- if(!['sound','toggle','next','pick'].includes(a))sound('tap')
+ if(!['sound','toggle','gig','next','pick'].includes(a))sound('tap')
  switch(a){
+ case 'gig':
+  if(id==='sound'){
+   const enable=!s.sound
+   s.sound=CoveSound.set(enable);save()
+   const b=$('#gigSound')
+   if(b){b.innerHTML=gigSoundLabel();b.setAttribute('aria-label',s.sound?'Mute':'Enable sound')}
+   if(enable&&!s.sound)toast('Sound unavailable.')
+   return
+  }
+  if(id==='skip')return endGig(false)
+  if(id==='next')return advanceGig()
+  if(id==='joke'){
+   const script=joke(s.dadJokes)
+   s.dadJokes=(s.dadJokes+1)%jokes.length;save()
+   return beginGig(script)
+  }
+  return beginGig(id==='encore'?encore:arrival)
  case 'go':return route(id)
  case 'next':return dialogue&&line()
  case 'quest':return route(objective()[2])
@@ -637,6 +709,11 @@ const keyMap={arrowup:'w',arrowdown:'s',arrowright:'d',arrowleft:'a'}
 addEventListener('keydown',e=>{
  if(!g.player||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input'))return
  let k=e.key.toLowerCase();k=keyMap[k]||k
+ if(g.mode==='gig'){
+  if(k==='escape')endGig(false)
+  else if((k==='enter'||k===' ')&&!e.repeat&&!e.target.matches('button')){e.preventDefault();advanceGig()}
+  return
+ }
  if(k==='escape'){
   if(g.mode==='dialog')return
   if(g.mode==='decor')return place('cancel')
@@ -662,14 +739,15 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{let k=e.key.toLowerCase();if(g.keys)g.keys[keyMap[k]||k]=0})
 function pause(){if(g.player){g.stop();resetStick()}}
 addEventListener('blur',pause);addEventListener('pointercancel',pause)
-addEventListener('storage',e=>{if(e.key===key&&e.newValue&&g.player){try{Object.assign(s,JSON.parse(e.newValue));dismiss();g.player.p.visible=g.cat.p.visible=true;g.enter(s.home,true);g.setCamera(10);drawHUD()}catch{}}})
+addEventListener('storage',e=>{if(e.key===key&&e.newValue&&g.player){try{Object.assign(s,JSON.parse(e.newValue));if(g.mode==='gig')endGig(false,true);else dismiss();g.player.p.visible=g.cat.p.visible=true;g.enter(s.home,true);g.setCamera(10);drawHUD()}catch{}}})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else clock()})
 $('#load').insertAdjacentHTML('afterbegin',icon('clover'))
 clock()
 g.init(canvas,s,visit,update).then(()=>{
  $('#load').remove();drawHUD()
  if(s.sound)document.addEventListener('pointerdown',()=>CoveSound.set(s.sound),{once:true})
- if(!stored)toast('Playing without local storage.')
+ if(due(s))beginGig(arrival)
+ else if(!stored)toast('Playing without local storage.')
  else if(!s.home&&!s.sawGulf){
   s.sawGulf=true;save();toast('Open the map for Fort Walton Beach.','map')
  }
