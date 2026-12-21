@@ -1,5 +1,7 @@
 # Clover Cove
 
+[**Play Clover Cove**](https://krashbox.github.io/clover-cove/)
+
 A mobile-first 3D exploration game made for Sarah. Walk between seven areas, visit family and animal neighbors, craft furniture and find stories to read with Porter.
 
 ## Play locally
@@ -34,3 +36,7 @@ The build bundles the root `game.js` and its imports into `dist/game.js`. Keep t
 - `island.js`, `zones/` and `room.js` build the village, six surrounding areas and cottage interior.
 - `rambles.js` and `stories.js` contain optional puzzles, keepsakes and short stories.
 - `models/` contains Blender scripts for the included models and home screen icon. The game runs with the exported assets already in the repository.
+
+## Hosting
+
+The public game runs from the root of the `gh-pages` branch. To release an update, rebuild and test on `main`, then publish the contents of `dist/` at the root of `gh-pages` and keep `.nojekyll` there.
