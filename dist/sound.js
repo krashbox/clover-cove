@@ -115,6 +115,12 @@
       note = 0;
     }
     if (room === 'home') return;
+    if (room === 'beach') {
+      const swell = (.5 + .5 * Math.sin(1.29 * now + .38 * Math.sin(.49 * now))) ** 2;
+      stream.frequency.setTargetAtTime(640 + 990 * swell, now, .26);
+      current.gain.setTargetAtTime(.12 + .129 * swell, now, .42);
+      return;
+    }
     if (now >= birdAt) {
       const f = random(1600, 2200), pan = random(-.78, .78);
       tone(now, f, f * 1.42, .17, .018, null, .035, pan);
@@ -176,7 +182,7 @@
   }
 
   function setRoom(next) {
-    if (!['home', 'cove', 'springs'].includes(next)) return;
+    if (!['home', 'cove', 'springs', 'beach'].includes(next)) return;
     room = next;
     if (!ctx) return;
     const now = ctx.currentTime;

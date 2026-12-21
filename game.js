@@ -92,15 +92,24 @@ function drawHUD(){
  let target=g.targets().find(a=>a[0]===to)
  if(target){let [,x,h,z,hh]=target;mark(x,h+hh*.54+.13,z,hint)}
 }
+let ambience
 function update(view){
+ const room=s.home?'home':['springs','beach'].includes(s.lastArea)?s.lastArea:'cove'
+ if(room!==ambience){CoveSound.room(room);ambience=room}
  if(view.mode==='play'){
   updateArea()
   for(let {el,x,y,z,label,i,dist,area} of markers){
-   if(Math.abs(x-g.pos.x)>23||Math.abs(z-g.pos.z)>13||(dist&&(area!==s.lastArea||Math.hypot(x-g.pos.x,z-g.pos.z)>dist))){
+   if((el.classList.contains('pierGuide')&&(g.pos.z>z-2.82||Math.abs(g.pos.x-x)>3.4))||Math.abs(x-g.pos.x)>23||Math.abs(z-g.pos.z)>13||(dist&&(area!==s.lastArea||Math.hypot(x-g.pos.x,z-g.pos.z)>dist))){
     if(el.style.display!=='none')el.style.display='none'
     continue
    }
-   const [px,py]=g.project(x,y,z);let phase=s.reduce?0:Math.sin(i*44.2+g.time*(label?3.3:4))
+   let [px,py]=g.project(x,y,z)
+   if(el.classList.contains('lookout')){
+    px=Math.max(82,Math.min(g.w-82,px))
+    py=Math.max(184,Math.min(g.h*.42,py))
+   }
+   if(el.classList.contains('pierGuide'))py=Math.min(g.h-152,py)
+   let phase=s.reduce?0:Math.sin(i*44.2+g.time*(label?3.3:4))
    if(px<-26||px>g.w+26||py<0||py>g.h+26){el.style.display='none';continue}
    el.style.display='';el.style.transform='translate3d('+px+'px,'+(py+(label?-11:-4)+phase*3)+'px,0) translate(-50%,'+(label?'-100%':'-50%')+')'+(label?'':' scale('+(1+phase*.23)+')')
    if(!label)el.style.opacity=.65+phase*.33
@@ -127,7 +136,7 @@ function panel(title,image,content){
 function enter(home){
  if(g.mode!=='play')dismiss()
  if(s.home!==home){
-  sound('open');g.enter(home);CoveSound.room(home?'home':'cove')
+  sound('open');g.enter(home)
   if(!s.reduce)canvas.animate([{opacity:.28},{opacity:1}],{duration:380})
  }
  save();drawHUD()
@@ -156,8 +165,24 @@ function collect(i){
  s.bag[a.type]++;s.picked[i]=Date.now();g.build();g.player.jump=.76;sound('collect')
  burst('sarah',a.type);toast('+1 '+material[a.type],a.type);save();drawHUD()
 }
+function walkPier(){
+ if(g.mode!=='play')dismiss()
+ if(s.home)enter(false)
+ const {x,z}=regions.beach
+ g.moveTo(x-.96,z+25.75,watchGulf)
+ if(g.goal?.long)toast('Walking to the Island Pier','shell')
+}
+function watchGulf(){
+ toggleMode('vista')
+ g.vistaAt=g.time
+ g.player.q.rotation.y=g.player.angle=g.player.walk=0
+ g.setCamera(10)
+ layer.innerHTML='<section class="postcard" aria-label="Dolphin lookout"><div><h1>Fort Walton Beach</h1><p>Okaloosa Island · Florida</p></div>'+btn('close','Back to the pier','pale')+'</section>'
+ if(!s.reduce)canvas.animate([{opacity:.3},{opacity:1}],{duration:520})
+}
 function visit(id){
  if(g.mode!=='play')return
+ if(id==='pier'||id==='gulf')return walkPier()
  if(id.startsWith('sign:'))return travel(id.split(':')[2])
  if(id.startsWith('look:')||id.startsWith('hide:'))return g.approach(id,()=>explore(id))
  if(items.includes(id))return id==='chair'||id==='books'?shelf():decorate(id)
@@ -245,6 +270,7 @@ function map(selected=locationId()){
  panel('Island map','map',journeyTabs('map')+'<div class="chart">'+chart(at,s.seen,selected)+'</div>'+
  '<div class="row"><h2>'+r.name+'</h2><span class="sub">'+s.seen.length+' of 7 visited</span></div>'+
  '<p class="sub">'+r.intro+'</p><div class="row stretch">'+go+(seen&&(!here||s.home)?btn('quick-'+selected,'Quick travel','pale'):'')+'</div>'+
+ (selected==='beach'?btn('pier',icon('shell')+' Walk to Island Pier'):'')+
  (selected==='village'?'<p class="sub section">Tap an area to plan a walk. Visit once to unlock quick travel.</p>':btn('notes-'+selected,icon('journal')+' Field notes','pale')))
 }
 function travel(id,quick=false){
@@ -334,6 +360,9 @@ function addTrailMarks(mk){
   el.dataset.act='visit-'+obj.id;el.setAttribute('aria-label',desc)
   mk.append(el);markers.push({el,x:obj.x,y:obj.y+h,z:obj.z,label:desc,i:0,dist,area:obj.area})
  }
+ const b=regions.beach
+ label({area:b.id,id:'pier',x:b.x+.21,z:b.z+6.9,y:b.h},icon('shell')+' Island Pier ↓','guide pierGuide','Walk to Island Pier',7.9,.31)
+ label({area:b.id,id:'gulf',x:b.x+1.19,z:b.z+26.7,y:b.h},icon('shell')+' Watch dolphins','guide lookout','Watch dolphins',6.3,3.37)
  for(const p of posts)label(p,icon(regions[p.dest].icon)+' '+regions[p.dest].label,'guide','Walk to '+regions[p.dest].name,7,.39)
  for(const p of waypoints){
   const a=rambles[p.area],k=['left','solved','right'][p.slot]
@@ -357,7 +386,7 @@ function updateArea(){
  save()
 }
 function friends(){
- let text={rob:'At the fruit cart',porter:'Keeping an eye on Sarah',taryn:'In the orchard',mom:'Mom · Driftwood Beach',sammy:'Samoyed · Snowdrop Peak',bumi:'Orangutan · Fernwood Forest',bunny:'Reading Garden',capy:'Under the mandarin tree'}
+ let text={rob:'At the fruit cart',porter:'Keeping an eye on Sarah',taryn:'In the orchard',mom:'Mom · Fort Walton Beach',sammy:'Samoyed · Snowdrop Peak',bumi:'Orangutan · Fernwood Forest',bunny:'Reading Garden',capy:'Under the mandarin tree'}
  panel('Island friends','map',journeyTabs('friends')+'<p class="sub section">Choose a neighbor to walk over and say hi.</p>'+
  Object.keys(text).map(id=>strip('go-'+id,art(id),names[id],text[id],s.met.includes(id)?icon('heart'):'')).join('')+
  strip('go-mail',icon('home'),'Your mailbox',s.stage===10?'One new letter':'Outside the cottage')+btn('shop','Visit the book cart','pale'))
@@ -519,6 +548,7 @@ function act(action){
  case 'next':return dialogue&&line()
  case 'quest':return route(objective()[2])
  case 'map':return map()
+ case 'pier':return walkPier()
  case 'area':return map(id)
  case 'visit':if(g.mode!=='play')dismiss();if(s.home)enter(false);return visit(id)
  case 'friends':return friends()
@@ -555,7 +585,7 @@ function act(action){
  case 'settings':return settings()
  case 'about':return panel('Clover Cove','clover','<p>A little island for Sarah and Porter, with love from Rob.</p><p>Meet the family and find all '+stories.length+' stories. After the family quests, there are three small deliveries each day.</p>'+btn('map','Find the family'))
  case 'reset':return panel('Start over?','settings','<p>This clears your island progress in this browser. Your personal reading log will stay.</p>'+btn('close','Keep playing')+btn('restart','Reset my island','pale'))
- case 'restart':Object.assign(s,defaults(),{log:s.log,base:s.base,sound:s.sound,reduce:s.reduce});g.flopUntil=0;g.enter(false);CoveSound.room('cove');save();return dismiss()
+ case 'restart':Object.assign(s,defaults(),{log:s.log,base:s.base,sound:s.sound,reduce:s.reduce});g.flopUntil=0;g.enter(false);save();return dismiss()
  case 'books':return shelf()
  case 'nook':return readingNook()
  case 'swing':return swing(+id)
@@ -637,11 +667,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();els
 $('#load').insertAdjacentHTML('afterbegin',icon('clover'))
 clock()
 g.init(canvas,s,visit,update).then(()=>{
- $('#load').remove();drawHUD();CoveSound.room(s.home?'home':'cove')
+ $('#load').remove();drawHUD()
  if(s.sound)document.addEventListener('pointerdown',()=>CoveSound.set(s.sound),{once:true})
  if(!stored)toast('Playing without local storage.')
- else if(!s.home&&!s.sawMap){
-  s.sawMap=true;save();toast('Tap the map to explore six new areas.','map')
+ else if(!s.home&&!s.sawGulf){
+  s.sawGulf=true;save();toast('Open the map for Fort Walton Beach.','map')
  }
  setInterval(clock,15000)
 }).catch(err=>{

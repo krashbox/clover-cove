@@ -18,6 +18,16 @@ function pine(x,y,k){
  return group(x,y,path('M0 -23L-7 -12H-4L-9 -4Q0 1 9 -4L4 -12H7Z','#368579','#366978')
  +path('M0 -23L-7 -12L-2 -14L1 -11L3 -14L7 -12Z',white)+line('M-7 -5L-3 -6L1 -4L5 -6L7 -5',white,2.6),k)
 }
+const palm=group(-19,4,
+ line('M0 0Q-7 -9 -4 -18',brown,4.5)+line('M0 0Q-7 -9 -4 -18','#edb56b',2)
+ +path('M-4 -18Q-13 -21 -16 -10Q-10 -15 -5 -15Q-7 -12 -6 -8Q-3 -13 -2 -15Q3 -15 6 -10Q6 -19 -4 -18Z','#2f9565')
+ +path('M-4 -17Q-6 -27 -17 -22Q-9 -21 -4 -17Q-4 -28 4 -27Q1 -24 0 -21Q7 -23 9 -17Q1 -20 -4 -17Z','#72c94a')
+ +dot(-5,-16,2,brown)+dot(-2,-16,1.8,'#c58544'))
+const pier=group(36,6,
+ line('M0 2L3 20M-4 22H11','#368f90',6)
+ +path('M-3 0H3L6 16H11V22H-5V16H0Z','#f4b973','#a16241',1.6)
+ +line('M-1 4H3M0 8H4M1 12H5M2 16H5M0 17V21M5 17V21','#c78246',1.25)
+ +line('M-3 0L0 16M3 0L6 16M-4 17H0M6 17H10','#ffe4a9',1.5))
 const drawings={
  village:tree(-24,4,.92)+tree(23,5,1.14,true)+
   path('M-15 4V-14L0 -25L15 -14V4Z','#ffe0a2',brown,1.8)+
@@ -53,12 +63,13 @@ const drawings={
   +path('M0 -13Q-8 -19 -16 -18V0Q-8 -1 0 4Q6 0 16 1V-18Q7 -18 0 -13Z',cream,brown,1.4)
   +line('M0 -13V3M-11 -11L-5 -9M-11 -6L-5 -4M5 -9L11 -11M5 -4L11 -6','#d19a72',1.8)
   +dot(-2,-25,4,'#ef758a')+dot(4,-25,3,'#ff9faa')+dot(-1,-26,1.4,cream),
- beach:tree(-18,4,.79)+path('M-9 5L-4 -20H7L12 5Z',white,brown,1.7)
+ beach:line('M-31 5Q-26 1 -18 4T-7 4M19 -7L24 -8M31 -3H34','#f4e4cb',2.3)
+  +palm+pier+path('M-9 5L-4 -20H7L12 5Z',white,brown,1.7)
   +path('M-5 -13H8L10 -6H-7Z','#f07264')+path('M-4 -26H7V-18H-4Z','#ffce48',brown,1.5)
   +path('M-7 -26L1 -32L10 -26Z','#ed6654',brown)+line('M-7 -18H10',brown,3)
   +path('M-2 5V1A3 3 0 0 1 4 1V5Z','#58677c')+line('M13 -22L21 -24M-10 -22L-17 -23','#fffadf',3)
   +path('M19 2L20 -5L23 -1L29 -1L25 3L26 8L20 5L15 7L16 3L13 0Z','#ff8b70','#c76243',1)
-  +line('M-29 6Q-24 3 -19 6T-9 6',white,2.5),
+  +dot(21,1,1,cream),
  marsh:oval(0,-10,28,15,'#6d6ca2')
   +path('M6 -30A15 15 0 1 0 15 -6A15 15 0 0 1 6 -30Z','#ffde79','#956787',1.4)
   +shine(11,-18,1,'#fff49d')+shine(-23,-15,.7)+shine(21,-10,.65)
@@ -68,6 +79,11 @@ const drawings={
   +oval(2,5,10,2.5,'#52a480')+path('M2 5Q-3 5 -4 -2L0 0L2 -5L4 0L8 -2Q7 5 2 5Z','#ffa7cf','#a76393',1)
 }
 const shore='M-42 3Q-44 -6 -33 -10Q-28 -18 -17 -16Q-5 -22 8 -17Q18 -19 26 -14Q41 -12 41 -3Q47 6 34 11Q29 19 13 17Q2 21 -10 17Q-25 21 -32 13Q-43 12 -42 3Z'
+const coast=r=>r.id==='beach'?'M-46 3Q-44 -10 -29 -13Q-19 -19 -5 -16Q10 -22 24 -16Q42 -14 46 -4C51 7 35 11 30 17Q19 23 7 20Q-3 17 -18 21Q-34 23 -37 14Q-48 12 -46 3Z':shore
+function shallows(r){
+ const [x,y]=pos(r),d=coast(r)
+ return group(x,y+2,line(d,'#6ae2ca',16)+line(d,'#a3efd9',9))
+}
 const check=group(-36,7,dot(0,1,8,'#89643d')+dot(0,0,7.7,'#299976',white,1.8)+line('M-3.9 .1L-1 3L4 -3',white,2.4))
 const pin=group(39,-23,path('M0 12Q-10 3 -10 -2A10 10 0 0 1 10 -2Q10 4 0 12Z','#f45d55',white,2.1)
  +path('M0 4C-9 -1 -4 -8 0 -4C4 -8 9 -1 0 4Z',white))
@@ -76,10 +92,11 @@ function island(r,current,seen,selected){
  const w=Math.max(57,r.label.length*8.1+15)
  return '<g transform="translate('+x+' '+y+')" data-act="area-'+r.id+'" class="cove-stop" tabindex="0" role="button" aria-label="'+r.name+(here?', you are here':done?', visited':', unvisited')+'" aria-pressed="'+on+'"'+(here?' aria-current="location"':'')+'>'
  +'<rect x="-47" y="-35" width="94" height="69" rx="15" fill="white" fill-opacity="0" pointer-events="all"/>'
- +group(0,2,path(shore,'#57b5ba',on?'#fff9d8':'#c9fbec',on?7:3.5))
- +group(0,2,path(shore,r.trim,on?'#ffb22d':'#528f90',on?4.5:1.4))
- +group(0,-.7,path(shore,r.land,r.trim,2.2))
- +'<ellipse cy="4" rx="30" ry="5" fill="#484c4d" fill-opacity=".12"/>'+drawings[r.id]
+ +group(0,2,path(coast(r),'#eed9b6',on?'#fff9d8':'#eafffc',on?8:4))
+ +group(0,2,path(coast(r),'#f6e5c8',on?'#ffb22d':'#9ccac5',on?5:1.5))
+ +group(0,-.3,path(coast(r),white))
+ +(r.id==='beach'?'':group(0,-1.6,path(shore,r.land),.86)+'<ellipse cy="4" rx="30" ry="5" fill="#484c4d" fill-opacity=".12"/>')
+ +drawings[r.id]
  +(done&&!here?check:'')+(here?pin:'')
  +'<rect x="'+(-w/2)+'" y="11" width="'+w+'" height="21" rx="10.5" fill="#589698" opacity=".65"/>'
  +'<rect class="cove-title" x="'+(-w/2)+'" y="9" width="'+w+'" height="21" rx="10.5" fill="'+(on?'#ffdf75':cream)+'" stroke="'+(on?'#d78532':'#d6b083')+'" stroke-width="'+(on?2:1.3)+'"/>'
@@ -91,17 +108,25 @@ function bridge(r){
   +repeat(9,i=>line('M'+(i*6-24)+' -4V4','#b57340',1.5))
   +line('M-27 -3H27M-27 3H27','#ffe0a0',1.35)+'</g>')
 }
-const sea='<rect width="340" height="224" rx="20" fill="#99dfdf"/>'
+const dolphin=group(32,177,
+ line('M-15 8Q-10 5 -6 8T4 8M9 8Q14 6 18 8M-3 13Q1 15 7 13','#ccfff7',2.1)
+ +path('M-10 4Q-18 1 -19 -3Q-14 -4 -11 -2Q-11 -6 -8 -7Q-7 -4 -9 0Q-7 -9 0 -11L-3 -16Q4 -16 6 -11Q14 -10 15 -3C22 -3 19 2 11 2Q7 2 4 1Q1 5 -4 4L-1 0Q-7 0 -10 4Z','#779cc0','#396888',1.4)
+ +path('M-6 1Q0 -5 6 -2Q11 0 17 -2Q14 3 5 0L-1 -1Z','#e5f9ff')
+ +dot(10,-6,1.5,'#213752')+dot(10.4,-6.5,.56,white)
+ +line('M-20 4L-23 1M19 4L22 1',white,2))
+const sea='<defs><linearGradient id="cove-water" x2="0" y2="1"><stop stop-color="#64cedc"/><stop offset=".62" stop-color="#4bcfc6"/><stop offset="1" stop-color="#29b5b1"/></linearGradient></defs>'
+ +'<rect width="340" height="224" rx="20" fill="url(#cove-water)"/>'
  +'<rect x="3" y="3" width="334" height="218" rx="17" fill="none" stroke="#c3f1ed" stroke-width="2"/>'
- +[[43,29],[187,19],[308,65],[265,26],[40,63],[220,75],[118,117],[253,150],[53,174],[153,210],[193,198],[300,198],[112,150],[169,78],[28,210]].map(([x,y],i)=>group(x,y,line('M-10 0Q-5 4 0 0Q5 4 10 0','#e0fff5',2.4)+(i%2?'':line('M-5 6Q0 9 5 6','#dcfff5',2)),i%3?.85:.68)).join('')
- +[[21,45],[314,167],[267,208],[76,150],[223,109],[162,142],[32,187],[46,18],[247,79],[68,199],[284,42]].map(([x,y],i)=>shine(x,y,i%2?.81:.64)).join('')
+ +[[43,29],[172,18],[308,65],[40,63],[288,161],[300,198],[61,211],[174,155],[28,210]].map(([x,y],i)=>group(x,y,line('M-10 0Q-5 4 0 0Q5 4 10 0','#e0fff5',2.4)+(i%2?'':line('M-5 6Q0 9 5 6','#dcfff5',2)),i%3?.85:.68)).join('')
+ +[[21,45],[314,167],[267,208],[76,150],[166,206],[115,81],[52,161],[46,18],[56,73],[60,202],[284,42]].map(([x,y],i)=>shine(x,y,i%2?.81:.64)).join('')
+ +dolphin
  +group(302,32,dot(0,0,16,'#c4f0e8','#faffeb',2)+path('M0 -18L4 -4L14 0L4 4L0 17L-4 4L-14 0L-4 -4Z',cream,'#588e92')+path('M0 -18L4 0H-4Z','#f77d62')+dot(0,0,3,'#ffcb57','#996044'))
  +group(34,51,path('M-10 0H11L6 6H-5Z','#df8a4f','#9e6547')+path('M0 -15L-8 -3H0Z',white)+path('M2 -12L9 -3H2Z','#ff8674'))
 export function chart(current,seen=[],selected=current){
  const ordered=all.slice().sort((a,b)=>a.z-b.z||a.x-b.x)
  return '<svg xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Island map" viewBox="0 0 340 224" style="width:100%;height:auto;display:block;touch-action:manipulation" stroke-linejoin="round" stroke-linecap="round">'
  +'<style>.cove-stop{cursor:pointer;outline:none}.cove-stop:focus-visible .cove-title{stroke:#145d65;stroke-width:3px}.cove-stop:hover .cove-title{fill:#ffe897}.cove-stop:active .cove-title{fill:#ffca55}</style>'
- +sea+links.map(bridge).join('')+ordered.map(r=>island(r,current,seen,selected)).join('')+'</svg>'
+ +sea+ordered.map(shallows).join('')+links.map(bridge).join('')+ordered.map(r=>island(r,current,seen,selected)).join('')+'</svg>'
 }
 if(typeof document!=='undefined')document.addEventListener('keydown',e=>{
  if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||!['Enter',' '].includes(e.key))return

@@ -144,6 +144,7 @@ export class Scene{
   if(!this.s.home){
    for(let n of this.nodes)if(!this.s.picked[n.i])a.push([n.id,n.x,n.p.position.y+.39,n.z,.93])
    for(const p of [...waypoints,...posts,...caches])if(!this.s.secrets.includes(p.id))a.push([p.id,p.x,p.y,p.z,p.size])
+   a.push(['gulf',regions.beach.x+1.62,2.23,regions.beach.z+27.34,1.69])
    a.push(['door',-.92,1.14,-3.21,2.85],['mail',2.06,.97,-2.24,1.65],['library',11.87,1.55,-3.54,3.4],['stall',-12.18,1.35,-3.5,3.5])
   }else{
    a.push(['library',-3.93,1.84,-3.44,3.5])
@@ -206,11 +207,27 @@ export class Scene{
   return [p.x,p.z]
  }
  setCamera(dt){
+  if(this.mode==='vista'){
+   const {x,z}=regions.beach
+   const extra=clamp((.5-this.cam.aspect)*19,0,3.6)
+   this.cam.position.set(x,7.1,z+11-extra)
+   this.cam.lookAt(x,4.29,z+25.75)
+   this.cam.updateMatrixWorld()
+   return
+  }
   const a=this.cam.aspect,wide=this.h<=560&&a>1,home=this.s.home,close=this.mode==='dialog',decor=this.mode==='decor',read=this.mode==='read',p=this.pos,small=a<.84
   let dist=Math.max(20.1,Math.min(28.4,12.65/a)),pitch=home?.49:.39
   let x=p.x,z=p.z*.74-.98,y=1.1
   if(!home){z=p.z-1.42;y+=p.y}
   else{dist=Math.max(15,Math.min(21,10/a));x*=.75;z=z*.56+.37;y=1.17}
+  if(!home&&Math.abs(p.x-regions.beach.x)<16&&p.z>regions.beach.z-6){
+   const south=p.z-regions.beach.z
+   const sand=clamp((south-2)/7,0,1)*clamp((20-south)/6,0,1)
+   const atBeach=clamp((south+6)/7,0,1)
+   z+=sand*1.81
+   pitch+=sand*.094
+   dist+=atBeach*(small?.62:1.34)
+  }
   if(close||read){
    let other=this.cast[this.focus]?.p.position??this.cat.p.position
    x=(p.x+other.x)*.5;z=(p.z+other.z)*.5

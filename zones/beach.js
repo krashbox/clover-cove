@@ -35,7 +35,7 @@ function lifering(p,x,y,z,s){
   geo(b,red,new T.TorusGeometry(.335,.116,8,5,.554))
  }
 }
-function palm(p,x,z,s,lean,rotation){
+export function palm(p,x,z,s,lean,rotation){
  const a=group(p,x,0,z,rotation);a.scale.setScalar(s)
  // Bent ringed trunk and curved, split, fleshy fronds.
  const axis=u=>[lean*u*u,2.85*u-.02,0]

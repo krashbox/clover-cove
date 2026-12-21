@@ -4,6 +4,8 @@
 
 A mobile-first 3D exploration game made for Sarah. Walk between seven areas, visit family and animal neighbors, craft furniture and find stories to read with Porter.
 
+Open the island map, choose **Beach**, then **Walk to Island Pier** to follow the white sand to the dolphin lookout. You can also walk south from the lighthouse and tap **Watch dolphins** at the end of the pier.
+
 ## Play locally
 
 The complete playable build and its assets are in `dist/`. From the repository root, serve that directory over HTTP with Python 3.
@@ -34,6 +36,7 @@ The build bundles the root `game.js` and its imports into `dist/game.js`. Keep t
 - `scene.js` manages the camera, input, animation and character interactions.
 - `atlas.js`, `world.js` and `cartography.js` define walkable terrain, paths, bridges and the illustrated map.
 - `island.js`, `zones/` and `room.js` build the village, six surrounding areas and cottage interior.
+- `coast.js`, `dunes.js` and `beachgear.js` build the shoreline, surf and beach furniture. `pier.js`, `horizon.js` and `dolphins.js` handle the fishing pier and its seaward view.
 - `rambles.js` and `stories.js` contain optional puzzles, keepsakes and short stories.
 - `models/` contains Blender scripts for the included models and home screen icon. The game runs with the exported assets already in the repository.
 

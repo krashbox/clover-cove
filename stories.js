@@ -91,7 +91,7 @@ stories.push(
   'One afternoon she had a sore throat. She put the book in front of him. “Your turn,” she whispered.',
   'Without opening his eyes, Porter began. “At dawn the gates gave way.” He even did the silly little cough she’d invented for the duke.'],
  ['The Night Shift','shell','#327e9a','A sister’s secret',
-  'When I was seven, my sister taught me how to work the lighthouse. You stood on Driftwood Beach and swept your arm just ahead of the beam.',
+  'When I was seven, my sister taught me how to work the lighthouse. You stood on the white sand at Fort Walton Beach and swept your arm just ahead of the beam.',
   'Whenever I got tired, she took over. Between us we kept six ships off the rocks that summer.',
   'I was forty when I spotted her down on the beach in her good coat, one arm slowly sweeping out to sea. I ran down the steps to relieve her.'],
  ['A Duet at Dusk','clover','#7054a1','Music from the marsh',

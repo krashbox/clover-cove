@@ -167,7 +167,7 @@ export function buildCove(world,house){
  const shadows=[]
  function plant(x,z,k,t=0){tree(forest,x,z,k,t);shadows.push([x,z,k*2.1,k*1.54,.27])}
  for(let x of [-13,-6,-3,0,3,5.5,12.6])plant(x,-7.56,1+rand()*.2,x===3?1:2)
- ;[[-5.72,-3.54,1.14,0],[4.85,-3.96,1.22,1],[14.3,-5.33,1.03,0],[-14.62,-4.9,1.32,1]].forEach(args=>plant(...args))
+ ;[[14.3,-5.33,1.03,0],[-14.62,-4.9,1.32,1]].forEach(args=>plant(...args))
  fence(garden,-6.95,-3.08,-3.66);fence(garden,1.46,6.99,-3.72);fence(garden,11.79,14.94,-2.88);fence(garden,-14.85,-12.82,-3.02)
  const bushes=[[-4.53,-2.89,.94],[3.32,-2.94,1.1],[5.68,-3.16,.92],[-14.51,-2.71,.63],[14.23,-2.48,.7],[15,2.6],[-13.53,2.68],[11,4.4,.83],[-10.49,4.2,.75]]
  for(let [x,z,k=1] of bushes){bush(garden,x,z,k);shadows.push([x,z,k*2.8,k*1.69,.23])}
@@ -177,7 +177,7 @@ export function buildCove(world,house){
  for(let s of shadows)shade(world,...s)
  for(let i=0;i<115;i++){
   let x=rand()*29-14.5,z=rand()*(shore(x)+2.45)-3.7
-  if(z>-.82&&z<2.94||Math.abs(x+1)<1.44&&z<1||Math.abs(x-7.55)<1.08)continue
+  if(z>4.12||z>-.82&&z<2.94||Math.abs(x+1)<1.44&&z<1||Math.abs(x-7.55)<1.08)continue
   if(i%3===0)bloom(garden,x,.11,z,.57+rand()*.58,[milk,'#ffc454','#ff8c9d'][i%7%3])
   else sprig(garden,x,0,z,.18+rand()*.17)
  }

@@ -5,19 +5,24 @@ import forest from './zones/forest'
 import marsh from './zones/marsh'
 import peak from './zones/peak'
 import garden from './zones/garden'
-import beach from './zones/beach'
+import beach,{palm} from './zones/beach'
+import {paintSand,sandCanvas,shoreMesh,gulfWater,footprints} from './coast'
+import {beachProps} from './atlas'
+import {dunes,seaOats} from './dunes'
+import {parasol,lifeguard} from './beachgear'
+import buildPier from './pier'
+import horizon from './horizon'
 import springs from './zones/springs'
 const makers={forest,marsh,peak,garden,beach,springs}
 const PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos
 const rng=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-const mx=15.6,mz=9.34
 function grass(r){
- const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=768
- const ctx=canvas.getContext('2d');ctx.translate(640,384);ctx.scale(40,40)
+ const [canvas,ctx]=sandCanvas(r)
  const random=rng(83+r.x*100+r.z),snow=r.id==='peak',sand=r.id==='beach',night=r.id==='marsh'
- ctx.fillStyle=r.land;ctx.fillRect(-16,-9.6,32,19.2)
+ ctx.fillStyle=r.land;ctx.fillRect(-16,-9.6,32,23.2)
  function dot(x,z,w,h,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,z,w,h,0,0,TAU);ctx.fill()}
- for(let i=0;i<420;i++)dot(random()*32-16,random()*20-10,random()*1.5+.34,random()*.67+.29,['#fdffef1e','#ffffea19','#3776500c'][i%3])
+ if(!sand)for(let i=0;i<420;i++)dot(random()*32-16,random()*20-10,random()*1.5+.34,random()*.67+.29,['#fdffef1e','#ffffea19','#3776500c'][i%3])
+ paintSand(ctx,r,random)
  const shape=new Path2D()
  for(let side of [-1,1]){
   const x=side*8.75
@@ -29,12 +34,14 @@ function grass(r){
  shape.moveTo(-16.5,0);shape.bezierCurveTo(-10.4,-.16,-8.5,-.53,-4.1,.66);shape.bezierCurveTo(4.7,2.66,6.65,-1.12,11.72,-.04);shape.lineTo(16.5,0)
  if(r.id==='village'){shape.moveTo(-.92,-4);shape.quadraticCurveTo(-1,-1,-.03,1.3)}
  else {shape.moveTo(0,-3.7);shape.quadraticCurveTo(-.53,-1.41,0,1.3)}
+ if(sand){shape.moveTo(0,1.3);shape.bezierCurveTo(-.24,4.1,.38,6.7,0,10.6)}
  ctx.lineCap='round';ctx.lineJoin='round'
- for(let [width,col] of [[2.88,'#72543c16'],[2.78,r.trim],[2.59,r.path]]){
+ const strokes=sand?[[2.78,'#f8f3ec'],[2.62,'#f7f4ef']]:[[2.88,'#72543c16'],[2.78,snow||night?r.trim:'#efe3be'],[2.59,snow||night?r.path:'#fff6e4']]
+ for(let [width,col] of strokes){
   ctx.lineWidth=width;ctx.strokeStyle=col;ctx.stroke(shape)
  }
  for(let i=0;i<2250;i++){
-  const x=random()*32-16,z=random()*19-9.5
+  const x=random()*32-16,z=random()*(sand?22.9:19)-9.5
   dot(x,z,.025+random()*.07,.02+random()*.046,i%4?'#ffffe665':'#745a3b19')
  }
  for(let side of [-1,1]){
@@ -44,42 +51,51 @@ function grass(r){
    for(let i=0;i<11;i++)dot(x-i*.33,2.16+.245*i+sin(i*.5)*.33,.096+random()*.085,.1,'#fffbdd78')
   }
  }
- // Sunlit band along the water's edge.
- ctx.lineWidth=.46;ctx.strokeStyle=r.trim;ctx.beginPath();ctx.roundRect(-15.58,-9.31,31.16,18.62,3.28);ctx.stroke()
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2
  return map
 }
-function island(r,p){
- // Smooth rolled lip, two bands of sandstone and a frothy white edge.
- const points=[]
- for(let i=0;i<4;i++){
-  const dx=i===0||i===3?1:-1,dz=i<2?1:-1
-  for(let j=0;j<=16;j++){
-   const a=(i+j/16)*PI/2
-   points.push([dx*(mx-3.3)+3.3*cos(a),dz*(mz-3.3)+3.3*sin(a),cos(a),sin(a)])
+// Local details are built the first time the player comes within sight of them.
+function waterfront(r,apron){
+ const flora=group(apron),gear=[]
+ let pier,view,trace
+ if(r.id==='village'){
+  palm(flora,-5.72,-3.54,1.26,-.63,-.11)
+  palm(flora,4.85,-3.96,1.34,.44,.25)
+  for(let [x,z,n] of [[-4.17,4.24,17],[3.96,5.18,3],[-1.37,4.8,90],[5.91,5.46,2],[-6.41,5.14,30]])seaOats(flora,x,0,z,.8,n)
+  for(let i of [-1,1])dunes(flora,i*12.42,6.99,4.66,1.91,15+i,true)
+ }else if(r.id==='beach'){
+  pier=buildPier(apron)
+  view=horizon(apron)
+  trace=footprints(apron)
+  for(const [kind,x,z] of beachProps){
+   if(kind==='dune')dunes(flora,x,z,x<0?4.04:3.56,2.09,x<0?42:12,x<0)
+   else{
+    const obj=kind==='parasol'?parasol(apron,x,z,x<0?.27:-.27,x<0?'#12abae':'#fe675e'):lifeguard(apron,x,z,-.25)
+    const mesh=obj.children[0].children[0]
+    mesh.material.transparent=true
+    gear.push({x,z,mesh})
+   }
   }
- }
- let vertices=[0,0,0],uv=[.5,.5],index=[]
- for(let [x,z] of points){vertices.push(x,0,z);uv.push((x+16)/32,1-(z+9.6)/19.2)}
- for(let i=0;i<points.length;i++)index.push(0,(i+1)%points.length+1,i+1)
- const plane=new T.BufferGeometry()
- plane.setAttribute('position',new T.Float32BufferAttribute(vertices,3));plane.setAttribute('uv',new T.Float32BufferAttribute(uv,2));plane.setIndex(index);plane.computeVertexNormals()
- let top=new T.Mesh(plane,new T.MeshStandardMaterial({map:grass(r),roughness:1}));top.receiveShadow=true;p.add(top)
- const h=-r.h-.74,snow=r.id==='peak',night=r.id==='marsh'
- let layers=[[0,0,r.trim],[.14,-.08,r.trim],[.19,-.28,r.trim],[.18,-.3,snow?'#b5d3e2':night?'#736991':'#dfa06e'],[.14,h*.5-.12,snow?'#a5bfdf':night?'#726592':'#cf8558'],[.15,h+.14,snow?'#85a5d5':night?'#554e7b':'#c8856c'],[.3,h+.025,'#b1ecde'],[.67,h+.018,'#e9ffed'],[.8,h-.06,'#72d8d1']]
- let cols=[];vertices=[];index=[]
- const n=points.length
- for(let [i,[d,y,color]] of layers.entries()){
-  let tint=new T.Color(color)
-  for(let j=0;j<n;j++){
-   let [x,z,nx,nz]=points[j];vertices.push(x+d*nx,y,z+d*nz);cols.push(...tint.toArray())
-   if(i){let a=(i-1)*n+j,b=(i-1)*n+(j+1)%n;index.push(a,b,a+n,b,b+n,a+n)}
+  for(let k of [-1,1]){
+   dunes(flora,5.79*k,-4.15,3.6,2.27,56+k,true)
+   dunes(flora,k*14.42,10.67,3.63,2.33,27+k)
+   for(let i=0;i<3;i++)seaOats(flora,k*(1.93+.18*i),0,9.3+.52*i,.81,33+i+k*3)
   }
+ }else if(!['peak','marsh'].includes(r.id)){
+  for(const x of [-3,4.85,-11.67,11.85])seaOats(flora,x,0,6.55+.21*sin(x),.89,43+Math.floor(x))
+  dunes(flora,r.id==='forest'?-5.32:3.09,-6.9,5.67,2.23,32)
  }
- let walls=new T.BufferGeometry();walls.setIndex(index)
- for(let [name,v] of [['position',vertices],['color',cols]])walls.setAttribute(name,new T.Float32BufferAttribute(v,3))
- walls.computeVertexNormals()
- const lip=new T.Mesh(walls,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));lip.receiveShadow=true;p.add(lip)
+ if(flora.children.length)batch(flora)
+ return (t,x,z,scene)=>{
+  if(!pier)return
+  pier(t)
+  trace(scene.time,x,z,scene.pos.y-r.h,scene.player.angle,scene.mode==='play'&&scene.player.walk>.26)
+  for(let {x:px,z:pz,mesh} of gear){
+   const diff=pz-z
+   mesh.material.opacity=diff>0&&diff<8?clamp(.19+Math.max(0,Math.abs(x-px)-1.27, (diff-5)*.4),.19,1):1
+  }
+  view(scene.mode==='vista',scene.s.reduce?0:t-scene.vistaAt)
+ }
 }
 export const posts=[]
 function crossing(p,e){
@@ -161,24 +177,13 @@ function trinket(parent,r,i){
  }
  return batch(a)
 }
-function water(world){
- const nightSea=new T.Color('#444d89'),surf=new T.Mesh(new T.PlaneGeometry(220,220),new T.MeshStandardMaterial({color:'#56c9ce',roughness:.64}));surf.position.y=-.74;surf.rotation.x=-PI/2
- surf.receiveShadow=true;world.add(surf)
- const p=group(world),rnd=rng(572)
- for(let i=0;i<912;i++){
-  let x=rnd()*130-65,z=rnd()*102-51
-  ball(p,i%4?'#91e5df':'#d8ffeb',x,-.731,z,.25+rnd()*.96,.018,.073+rnd()*.12,6)
- }
- batch(p);p.children[0].castShadow=p.children[0].receiveShadow=false
- return (t,dark)=>{surf.material.color.set('#56c9ce').lerp(nightSea,dark);p.position.x=sin(t*.72)*.17;p.position.z=cos(t*.85)*.17}
-}
 export function buildWorld(scene,house){
- const world=scene.cove,sea=water(world),areas={},collectibles=[]
+ const world=scene.cove,sea=gulfWater(world),areas={},collectibles=[]
  for(const r of all){
   const parent=group(world,r.x,r.h,r.z)
-  island(r,parent)
+  shoreMesh(r,parent,grass(r))
   const env=group(parent)
-  areas[r.id]={parent,env,r,act:null}
+  areas[r.id]={parent,env,r,apron:group(parent),act:null}
   if(!r.x){buildCove(env,house);continue}
   for(let [i,c] of caches.filter(c=>c.area===r.id).entries()){
    let p=group(parent,c.x-r.x,0,c.z-r.z)
@@ -198,6 +203,11 @@ export function buildWorld(scene,house){
  const sky=new T.Color(0xbce9f5),dusk=new T.Color(0x5f5792),sun=new T.Color(0xfff1d6),moon=new T.Color(0xb1cbff)
  return function paint(t){
   const {x,z}=scene.pos
+  // Keep the view back to shore open, especially in portrait mode.
+  const pier=clamp((z-regions.beach.z-6)/16,0,1)*clamp((17-Math.abs(x-regions.beach.x))/2,0,1)
+  const fog=scene.world.fog
+  fog.near=Math.max(23.5,Math.min(26,12/scene.cam.aspect)+3)+12*pier
+  fog.far=44+21*pier
   planks.visible=!scene.nook
   const d=Math.max(Math.abs(x-regions.marsh.x)-12,Math.abs(z-regions.marsh.z)-6.6)
   let dark=clamp(1-d/6,0,1)
@@ -206,9 +216,14 @@ export function buildWorld(scene,house){
   scene.world.background.copy(sky).lerp(dusk,dark);scene.world.fog.color.copy(scene.world.background)
   for(let a of Object.values(areas)){
    let rx=x-a.r.x,rz=z-a.r.z
-   let near=Math.abs(rx)<(scene.w/scene.h>1.9?33:28)&&rz<24&&rz> -15.6
+   let near=Math.abs(rx)<(scene.w/scene.h>1.9?33:28)&&rz<(a.r.id==='beach'?30:24)&&rz> -15.6
    // Keep distant shorelines behind bridges. The taller scenery fades into the fog.
    a.parent.visible=Math.abs(rx)<47&&rz>-16&&rz<39
+   a.apron.visible=near&&rz> -9.12
+   if(a.apron.visible){
+    if(!a.coast)a.coast=waterfront(a.r,a.apron)
+    a.coast(t,rx,rz,scene)
+   }
    if(!near){a.env.visible=false;continue}
    const sights=scene.s.places[a.r.id]||{}
    const show=rz> -9.12
@@ -230,6 +245,6 @@ export function buildWorld(scene,house){
    }
    snow.instanceMatrix.needsUpdate=true
   }
-  sea(t,dark)
+  sea(t,dark,scene.mode==='vista',fog)
  }
 }
