@@ -149,9 +149,15 @@ body[data-mode=fetch] #hud{visibility:hidden;opacity:0}
 .trailMark.glimmer{background:none;box-shadow:none;border:none;filter:drop-shadow(0 0 4px #fffea8)}
 .trailMark:before{content:"";position:absolute;inset:-6px}
 @media(max-width:740px){
- .mapTag{max-width:calc(100vw - 2 * var(--out) - 176px);font-size:clamp(.86rem,3.9vw,1.04rem)}
+ .mapTag{max-width:calc(100vw - 2 * var(--out) - 188px);font-size:clamp(.86rem,3.9vw,1.04rem)}
  .trailMark{font-size:.86rem}
  .choices .tile{font-size:.93rem}
 }
-@media(max-width:370px){.mapTag{max-width:calc(100vw - 2 * var(--out) - 151px);padding-right:6px;gap:3px}.mapTag svg{font-size:24px}}
+@media(max-width:370px){.mapTag{max-width:calc(100vw - 2 * var(--out) - 169px);padding-right:6px;gap:3px}.mapTag svg{font-size:24px}}
 @media(max-height:560px) and (orientation:landscape){.chart{max-width:305px;margin:auto;width:100%}}
+body[data-mode=vista] #hud{visibility:hidden;opacity:0}
+.postcard{position:absolute;inset:var(--top) 0 var(--bottom);display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;color:white;text-shadow:0 2px 2px #24688d98,0 1px 8px #287da485}
+.postcard h1{font-size:clamp(1.7rem,5.3vmin,3.2rem);letter-spacing:.015em}
+.postcard p{font:500 clamp(.99rem,2.35vmin,1.55rem) Round,Nunito,sans-serif;margin-top:4px}
+.postcard button{border:3px solid #fff7e6;box-shadow:0 3px #89432070}
+@media(max-width:480px){.mapTag #where{white-space:normal;line-height:1.04}.mapTag{min-height:42px}}
