@@ -1,7 +1,7 @@
 // Clover Cove · "Two cups on the sill". All instruments and ambience are synthesized locally.
 (() => {
   'use strict';
-  let ctx, master, stream, current, room = 'cove', enabled = false, away = false;
+  let ctx, master, backing, stream, current, room = 'cove', enabled = false, away = false;
   let wood, felt, noise, timer, sleepTimer, beatAt, birdAt, dropAt;
   let phrase = 0, note = 0, rightFoot = false;
   const last = Object.create(null);
@@ -24,6 +24,8 @@
     limiter.knee.value = 6;
     limiter.connect(ctx.destination);
     master = bus(0, limiter);
+    backing = bus(feature ? .075 : 1, master);
+    ctx.onstatechange = cueDrums;
     const wave = harmonics => ctx.createPeriodicWave(
       new Float32Array(harmonics.length), new Float32Array(harmonics)
     );
@@ -46,7 +48,7 @@
     stream = ctx.createBiquadFilter();
     stream.type = 'lowpass';
     stream.frequency.value = 580;
-    current = bus(0, master);
+    current = bus(0, backing);
     water.connect(high);
     high.connect(stream);
     stream.connect(current);
@@ -59,11 +61,11 @@
     if (timbre) osc.setPeriodicWave(timbre);
     osc.frequency.setValueAtTime(from, at);
     if (to !== from) osc.frequency.exponentialRampToValueAtTime(to, at + length * .74);
-    let output = master;
+    let output = backing;
     if (pan && ctx.createStereoPanner) {
       output = ctx.createStereoPanner();
       output.pan.value = pan;
-      output.connect(master);
+      output.connect(backing);
     }
     const envelope = bus(0, output);
     envelope.gain.setValueAtTime(0, at);
@@ -181,6 +183,125 @@
     }
   }
 
+  // One short synthesized sample per drum. Tuning drops with the tension of
+  // the head after impact. The upper modes keep the kick audible on a phone.
+  const kit = {
+    kick:  [.51,  0,   60, .28],
+    snare: [.36,-.12, 190, .25],
+    rim:   [.26,-.12, 311, .22],
+    tom:   [.58, .14, 111, .25],
+    hat:   [.14,-.21,   0, .12],
+    crash: [1.3, .23,   0, .18]
+  };
+  const skins = Object.create(null), scheduled = [];
+  function sample(key) {
+    if (skins[key]) return skins[key];
+    const [length, , f, level] = kit[key], rate = ctx.sampleRate;
+    const audio = ctx.createBuffer(1, Math.ceil(rate * length), rate);
+    const data = audio.getChannelData(0);
+    const { sin, exp, PI } = Math;
+    const kick = key === 'kick', rim = key === 'rim', tom = key === 'tom';
+    const metal = key === 'crash' || key === 'hat';
+    const low = 1 - exp(-2 * PI * (metal ? 5100 : kick ? 450 : 1350) / rate);
+    const high = 1 - exp(-2 * PI * (metal ? 12700 : kick ? 2300 : 7500) / rate);
+    const echo = Math.round(.023 * rate);
+    let slow = 0, fast = 0, peak = .0001;
+    for (let i = 0; i < data.length; i++) {
+      const t = i / rate, p = 2 * PI * t, progress = t / length;
+      const n = random(-1, 1);
+      slow += (n - slow) * low;
+      fast += (n - fast) * high;
+      const snap = fast - slow;
+      let y;
+      if (metal) {
+        const ring = sin(p*3131) + sin(p*4237) + sin(p*5812) + sin(p*6727);
+        y = (snap * 1.9 + .046 * ring * exp(-7 * progress)) *
+          (.91 + .09 * sin(72*t)) * exp(-5.1 * progress);
+      } else {
+        const phase = f*p + (kick ? 11 : 6) * (1 - exp(-(kick ? 116 : 69)*t));
+        const shell = sin(phase) + .46*sin(phase*(kick ? 2.02 : 1.56)) +
+          .36*sin(phase*(kick ? 3.1 : 2.19))*exp(-28*t);
+        y = shell * exp(-(rim ? 53 : tom ? 12 : kick ? 16 : 27)*t);
+        if (kick || tom) y += snap * 1.9 * exp(-155*t);
+        else {
+          y += snap * (rim ? .71 : 1.36) * exp(-19*t);
+          if (rim) y += sin(p*1727) * exp(-94*t) + .72*sin(p*868)*exp(-72*t);
+        }
+      }
+      // Short room reflection, with a soft attack and no cut at the tail.
+      y = (y + (i >= echo ? .14 * data[i-echo] : 0)) *
+        Math.min(1, t/.0012, (1-progress)*16);
+      data[i] = y;
+      peak = Math.max(peak, Math.abs(y));
+    }
+    for (let i = 0; i < data.length; i++) data[i] *= level / peak;
+    return skins[key] = audio;
+  }
+
+  let feature = false, take = null, channel;
+  function strike(key, velocity, at, destination) {
+    const source = ctx.createBufferSource();
+    source.buffer = sample(key);
+    if (ctx.createStereoPanner && kit[key][1]) {
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = kit[key][1];
+      pan.connect(destination);
+      destination = pan;
+    }
+    source.connect(bus(velocity, destination));
+    source.start(at);
+    return source;
+  }
+  function drum(key, velocity = 1) {
+    if (active() && ctx?.state === 'running' && Array.isArray(kit[key])) {
+      strike(key, velocity, ctx.currentTime, master);
+    }
+  }
+
+  // Schedule the phrase against the audio clock in one pass. The matching
+  // visual clock also runs when muted. Pause both when the page is hidden.
+  const visible = () => !away && !document.hidden;
+  function elapsed() {
+    if (!take) return null;
+    return take.offset + (take.start === null ? 0 : (performance.now() - take.start) / 1000);
+  }
+  function cueDrums() {
+    if (channel) {
+      channel.gain.setTargetAtTime(0, ctx.currentTime, .006);
+      for (const source of scheduled) source.stop(ctx.currentTime + .032);
+      scheduled.length = 0;
+      channel = null;
+    }
+    if (!take) return;
+    if (!visible()) {
+      take.offset = elapsed();
+      take.start = null;
+      return;
+    }
+    if (take.start === null) take.start = performance.now();
+    if (!active() || ctx?.state !== 'running') return;
+    for (const [, key] of take.hits) sample(key);
+    channel = bus(1, master);
+    const now = ctx.currentTime, position = elapsed();
+    for (const [beat, key, volume] of take.hits) {
+      if (beat >= position) scheduled.push(strike(key, volume, now + beat - position, channel));
+    }
+  }
+  function perform(hits) {
+    // Warm the cache before the lead-in begins on the first performance.
+    if (active() && ctx) for (const [, key] of hits) sample(key);
+    take = { hits, start: null, offset: 0 };
+    cueDrums();
+  }
+  function solo(on) {
+    feature = !!on;
+    if (!feature) {
+      take = null;
+      cueDrums();
+    }
+    if (ctx) backing.gain.setTargetAtTime(feature ? .075 : 1, ctx.currentTime, feature ? .045 : .18);
+  }
+
   function setRoom(next) {
     if (!['home', 'cove', 'springs', 'beach'].includes(next)) return;
     room = next;
@@ -195,6 +316,7 @@
     beatAt = now + .25;
   }
   function sync() {
+    cueDrums();
     if (!ctx) return;
     clearInterval(timer);
     clearTimeout(sleepTimer);
@@ -236,5 +358,5 @@
   window.addEventListener('pageshow', () => { away = false; sync(); });
   window.addEventListener('pointerdown', unlock, { passive: true, capture: true });
   window.addEventListener('keydown', unlock, true);
-  window.CoveSound = { set, room: setRoom, play };
+  window.CoveSound = { set, room: setRoom, play, drum, solo, perform, elapsed };
 })();
